@@ -1,0 +1,350 @@
+---meta
+num=16
+name=20 Bonus Variations
+kicker=Extended Set
+blurb=Twenty additional working carousel patterns, each in its own live panel — marquee, wave, arc, honeycomb, hexagon, diamond, sphere, orbit-tilt, wheel, timeline, accordion, layered depth, isometric, parallax, bento, magazine, comic, floating island, ribbon and a reflective coverflow.
+tags=20 live demos, Every animation family, Scroll-driven, Drag, Hover, Autoplay, Responsive
+---css
+.bx{padding:0 clamp(16px,5vw,64px) 40px;display:grid;gap:34px}
+.bx-panel{border:1px solid var(--line);border-radius:var(--radius-lg);overflow:hidden;background:rgba(255,255,255,.022);
+  transition:.6s var(--ease-out)}
+.bx-panel:hover{border-color:rgba(255,150,90,.4);box-shadow:0 26px 70px rgba(0,0,0,.42)}
+.bx-hd{display:flex;align-items:baseline;gap:14px;padding:18px 22px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bx-hd b{font-family:var(--mono);font-size:11px;letter-spacing:.24em;color:var(--ember-2)}
+.bx-hd h3{margin:0;font-size:17px;font-weight:600}
+.bx-hd small{color:var(--txt-dim);font-size:12px;margin-left:auto}
+.bx-body{position:relative;padding:22px;min-height:230px}
+img.bxi{border-radius:12px;object-fit:cover;width:100%;height:100%}
+
+/* B1 marquee */
+.mq{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.mq-t{display:flex;gap:16px;width:max-content;animation:mqA 26s linear infinite}
+.mq:hover .mq-t{animation-play-state:paused}
+.mq-t.rev{animation-direction:reverse;animation-duration:34s}
+@keyframes mqA{to{transform:translateX(-50%)}}
+.mq-i{width:150px;aspect-ratio:3/4;border-radius:12px;overflow:hidden;flex:0 0 auto;
+  transition:.5s var(--spring);border:1px solid var(--line)}
+.mq-i:hover{transform:scale(1.12) rotate(-2deg);z-index:3;box-shadow:0 20px 44px rgba(0,0,0,.6)}
+
+/* B2 wave */
+.wv{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;padding:26px 0}
+.wv-i{width:clamp(96px,11vw,140px);aspect-ratio:3/4;border-radius:14px;overflow:hidden;border:1px solid var(--line);
+  animation:wvA 3.4s var(--ease-io) infinite;transition:.4s}
+@keyframes wvA{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-30px) rotate(2deg)}}
+.wv-i:hover{filter:brightness(1.2);box-shadow:0 0 40px rgba(255,106,61,.4)}
+
+/* B3 arc */
+.arc{position:relative;height:290px;display:grid;place-items:end center;overflow:hidden}
+.arc-i{position:absolute;width:clamp(92px,10vw,132px);aspect-ratio:3/4;border-radius:13px;overflow:hidden;
+  border:1px solid var(--line);transform-origin:50% 320px;transition:.7s var(--spring);bottom:-176px}
+.arc-i:hover{transform:var(--t) translateY(-26px) scale(1.1)!important;z-index:5;box-shadow:0 22px 50px rgba(0,0,0,.6)}
+
+/* B4 honeycomb + B5 hexagon */
+.hc{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 10px;padding:12px 0}
+.hc-i{width:118px;height:134px;overflow:hidden;transition:.5s var(--spring);
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.hc-r2{margin-top:-42px}
+.hc-i:hover{transform:scale(1.16);z-index:4;filter:brightness(1.2) saturate(1.2)}
+.hx6{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px}
+.hx6 div{aspect-ratio:1;overflow:hidden;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);
+  transition:.6s var(--ease-out)}
+.hx6 div:hover{clip-path:polygon(0 0,100% 0,100% 100%,0 100%);transform:scale(1.05)}
+
+/* B6 diamond */
+.dm{display:flex;justify-content:center;gap:26px;padding:34px 0;flex-wrap:wrap}
+.dm-i{width:130px;height:130px;transform:rotate(45deg);overflow:hidden;border:1px solid var(--line);
+  transition:.7s var(--spring)}
+.dm-i img{transform:rotate(-45deg) scale(1.45)}
+.dm-i:hover{transform:rotate(45deg) scale(1.14);box-shadow:0 0 46px rgba(255,106,61,.45)}
+
+/* B7 sphere / B8 orbit-tilt */
+.sph{height:300px;perspective:1000px;display:grid;place-items:center}
+.sph-w{position:relative;transform-style:preserve-3d;animation:sphA 24s linear infinite;width:1px;height:1px}
+@keyframes sphA{to{transform:rotateY(360deg)}}
+.sph-i{position:absolute;width:84px;aspect-ratio:3/4;border-radius:10px;overflow:hidden;margin:-56px 0 0 -42px;
+  border:1px solid var(--line)}
+.ot{height:280px;perspective:900px;display:grid;place-items:center}
+.ot-w{position:relative;transform-style:preserve-3d;transform:rotateX(62deg);animation:sphA 18s linear infinite;width:1px;height:1px}
+.ot-i{position:absolute;width:92px;aspect-ratio:3/4;border-radius:10px;overflow:hidden;margin:-60px 0 0 -46px;border:1px solid var(--line)}
+
+/* B9 wheel */
+.whl{height:330px;display:grid;place-items:center;overflow:hidden}
+.whl-w{position:relative;width:1px;height:1px;transition:transform .8s var(--spring)}
+.whl-i{position:absolute;width:104px;aspect-ratio:3/4;border-radius:12px;overflow:hidden;margin:-68px 0 0 -52px;
+  border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.5)}
+
+/* B10 timeline */
+.tl{position:relative;padding:14px 0 14px 40px}
+.tl::before{content:"";position:absolute;left:12px;top:0;bottom:0;width:2px;
+  background:linear-gradient(180deg,transparent,var(--ember),var(--plum),transparent)}
+.tl-row{display:flex;gap:18px;align-items:center;padding:12px 0;position:relative;
+  opacity:0;transform:translateX(26px);transition:.8s var(--ease-out)}
+.tl-row.in{opacity:1;transform:none}
+.tl-row::before{content:"";position:absolute;left:-34px;width:11px;height:11px;border-radius:50%;
+  background:var(--ember);box-shadow:0 0 16px var(--ember)}
+.tl-row img{width:88px;aspect-ratio:3/4;border-radius:10px}
+.tl-row b{display:block;font-family:var(--display);font-size:19px}
+.tl-row small{color:var(--txt-dim);font-size:12px}
+
+/* B11 accordion */
+.acc{display:flex;gap:8px;height:280px}
+.acc-i{flex:1;border-radius:14px;overflow:hidden;position:relative;cursor:pointer;border:1px solid var(--line);
+  transition:flex .8s var(--ease-out),filter .6s;filter:saturate(.7) brightness(.72)}
+.acc-i img{width:100%;height:100%;object-fit:cover}
+.acc-i:hover,.acc-i.open{flex:4.2;filter:none}
+.acc-i span{position:absolute;left:12px;bottom:12px;font-family:var(--mono);font-size:10px;letter-spacing:.2em;
+  text-transform:uppercase;writing-mode:vertical-rl;transition:.5s}
+.acc-i:hover span,.acc-i.open span{writing-mode:horizontal-tb;font-size:15px;font-family:var(--display);letter-spacing:0}
+
+/* B12 layered depth */
+.ld{height:300px;display:grid;place-items:center;perspective:1000px}
+.ld-w{position:relative;width:190px;aspect-ratio:3/4;transform-style:preserve-3d;
+  transform:rotateY(calc(var(--mx,0)*16deg)) rotateX(calc(var(--my,0)*-12deg));transition:transform .3s}
+.ld-w div{position:absolute;inset:0;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+
+/* B13 isometric */
+.iso{height:320px;display:grid;place-items:center;perspective:1200px;overflow:hidden}
+.iso-w{position:relative;transform:rotateX(56deg) rotateZ(-42deg);transform-style:preserve-3d;width:1px;height:1px}
+.iso-i{position:absolute;width:120px;aspect-ratio:3/4;border-radius:10px;overflow:hidden;border:1px solid var(--line);
+  box-shadow:-24px 24px 40px rgba(0,0,0,.6);transition:.6s var(--spring)}
+.iso-i:hover{transform:var(--t) translateZ(70px)!important}
+
+/* B14 parallax */
+.px{height:300px;border-radius:18px;overflow:hidden;position:relative;display:grid;place-items:center}
+.px-l{position:absolute;inset:-10%;background-size:cover;background-position:center;transition:transform .25s ease-out}
+.px h4{position:relative;z-index:4;font-family:var(--display);font-size:44px;
+  text-shadow:0 10px 40px rgba(0,0,0,.8);mix-blend-mode:screen}
+
+/* B15 bento */
+.bn{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:112px;gap:12px}
+.bn div{border-radius:16px;overflow:hidden;position:relative;border:1px solid var(--line);transition:.6s var(--ease-out)}
+.bn div:hover{transform:scale(1.03);box-shadow:0 22px 50px rgba(0,0,0,.55);z-index:3}
+.bn .a{grid-column:span 2;grid-row:span 2}
+.bn .b{grid-column:span 2}
+.bn .c{grid-row:span 2}
+@media(max-width:720px){.bn{grid-template-columns:repeat(2,1fr)}.bn .a,.bn .b{grid-column:span 2}}
+
+/* B16 magazine */
+.mag{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;align-items:center}
+.mag figure{margin:0;border-radius:16px;overflow:hidden;position:relative}
+.mag h4{font-family:var(--display);font-size:clamp(26px,3.6vw,44px);margin:0 0 10px;line-height:1.05}
+.mag p{color:var(--txt-dim);line-height:1.75;font-size:14px;
+  column-count:2;column-gap:20px}
+.mag .drop::first-letter{font-family:var(--display);font-size:52px;float:left;line-height:.8;padding:4px 8px 0 0;color:var(--ember)}
+@media(max-width:760px){.mag{grid-template-columns:1fr}.mag p{column-count:1}}
+
+/* B17 comic */
+.cm{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cm div{border:3px solid #efe6f3;border-radius:3px;overflow:hidden;position:relative;aspect-ratio:1;
+  box-shadow:5px 5px 0 rgba(0,0,0,.65);transition:.4s var(--spring)}
+.cm div:hover{transform:translate(-3px,-3px);box-shadow:10px 10px 0 rgba(255,106,61,.75)}
+.cm div:first-child{grid-column:span 2;aspect-ratio:2/1}
+.cm b{position:absolute;left:8px;top:8px;background:#fff;color:#111;padding:3px 9px;font-size:11px;
+  font-weight:800;border-radius:2px;text-transform:uppercase;letter-spacing:.06em}
+
+/* B18 floating island */
+.fi{height:320px;position:relative;display:grid;place-items:center;perspective:1000px}
+.fi-i{position:absolute;width:118px;aspect-ratio:3/4;border-radius:16px;overflow:hidden;border:1px solid var(--line);
+  animation:fiA 6s var(--ease-io) infinite;box-shadow:0 28px 40px -18px rgba(0,0,0,.8)}
+@keyframes fiA{0%,100%{transform:translateY(0)}50%{transform:translateY(-26px)}}
+.fi-i::after{content:"";position:absolute;inset:auto 0 -30px 0;height:20px;
+  background:radial-gradient(ellipse,rgba(0,0,0,.6),transparent 70%);filter:blur(8px)}
+
+/* B19 ribbon */
+.rb{height:290px;overflow:hidden;display:grid;place-items:center;perspective:1100px}
+.rb-w{display:flex;gap:14px;transform-style:preserve-3d;animation:rbA 20s linear infinite}
+@keyframes rbA{to{transform:translateX(-33.33%)}}
+.rb-i{width:130px;aspect-ratio:3/4;border-radius:12px;overflow:hidden;flex:0 0 auto;border:1px solid var(--line)}
+
+/* B20 reflect coverflow */
+.rf{height:300px;display:flex;gap:16px;justify-content:center;align-items:center;perspective:1100px}
+.rf-i{width:118px;aspect-ratio:3/4;border-radius:12px;overflow:hidden;position:relative;
+  transition:.7s var(--spring);border:1px solid var(--line)}
+.rf-i::after{content:"";position:absolute;top:100%;left:0;right:0;height:100%;
+  background:inherit;transform:scaleY(-1);opacity:.3}
+.rf-i:hover{transform:translateZ(70px) scale(1.1);z-index:4}
+.rf-m{width:118px;aspect-ratio:3/4;border-radius:12px;transform:scaleY(-1);opacity:.24;
+  -webkit-mask-image:linear-gradient(#000,transparent 60%);mask-image:linear-gradient(#000,transparent 60%)}
+---html
+<div class="bx" id="bx"></div>
+<p class="hint">Twenty live patterns · hover, drag and scroll each panel</p>
+---js
+const D = Lab.data, bx = document.getElementById('bx');
+const img = (k, cls) => `<img class="bxi ${cls || ''}" src="${D[k % D.length].src}" alt="${D[k % D.length].title}" loading="lazy">`;
+
+function panel(n, name, note, inner) {
+  const p = document.createElement('section');
+  p.className = 'bx-panel'; p.dataset.reveal = '';
+  p.innerHTML = `<div class="bx-hd"><b>B${String(n).padStart(2, '0')}</b><h3>${name}</h3><small>${note}</small></div>
+                 <div class="bx-body">${inner}</div>`;
+  bx.appendChild(p); return p;
+}
+const rep = (n, f) => [...Array(n)].map((_, k) => f(k)).join('');
+
+/* B01 marquee */
+panel(1, 'Infinite Marquee', 'dual-speed loop · pause on hover',
+  `<div class="mq"><div class="mq-t">${rep(20, k => `<div class="mq-i">${img(k)}</div>`)}</div></div>
+   <div class="mq" style="margin-top:14px"><div class="mq-t rev">${rep(20, k => `<div class="mq-i">${img(k + 2)}</div>`)}</div></div>`);
+
+/* B02 wave */
+panel(2, 'Wave Carousel', 'phase-offset sine float',
+  `<div class="wv">${rep(9, k => `<div class="wv-i" style="animation-delay:${-k * .34}s">${img(k)}</div>`)}</div>`);
+
+/* B03 arc */
+panel(3, 'Arc Carousel', 'radial transform-origin fan',
+  `<div class="arc">${rep(9, k => { const a = (k - 4) * 11; return `<div class="arc-i" style="--t:rotate(${a}deg);transform:rotate(${a}deg)">${img(k)}</div>`; })}</div>`);
+
+/* B04 honeycomb */
+panel(4, 'Honeycomb', 'offset hex rows',
+  `<div class="hc">${rep(5, k => `<div class="hc-i">${img(k)}</div>`)}</div>
+   <div class="hc hc-r2">${rep(4, k => `<div class="hc-i">${img(k + 2)}</div>`)}</div>
+   <div class="hc hc-r2">${rep(5, k => `<div class="hc-i">${img(k + 1)}</div>`)}</div>`);
+
+/* B05 hexagon morph */
+panel(5, 'Hexagon Grid', 'clip-path morph on hover',
+  `<div class="hx6">${rep(10, k => `<div>${img(k)}</div>`)}</div>`);
+
+/* B06 diamond */
+panel(6, 'Diamond Carousel', '45° rotated frames',
+  `<div class="dm">${rep(5, k => `<div class="dm-i">${img(k)}</div>`)}</div>`);
+
+/* B07 sphere */
+{
+  const p = panel(7, 'Sphere Carousel', 'points on a rotating globe',
+    `<div class="sph"><div class="sph-w" id="sphW"></div></div>`);
+  const w = p.querySelector('#sphW'), N = 18;
+  for (let k = 0; k < N; k++) {
+    const phi = Math.acos(1 - 2 * (k + .5) / N), th = Math.PI * (1 + Math.sqrt(5)) * k, R = 130;
+    const el = document.createElement('div'); el.className = 'sph-i';
+    el.innerHTML = img(k);
+    el.style.transform = `translate3d(${R * Math.sin(phi) * Math.cos(th)}px,${R * Math.cos(phi)}px,${R * Math.sin(phi) * Math.sin(th)}px)`;
+    w.appendChild(el);
+  }
+}
+/* B08 orbit tilt */
+{
+  const p = panel(8, 'Orbit Carousel', 'tilted ring, constant spin',
+    `<div class="ot"><div class="ot-w" id="otW"></div></div>`);
+  const w = p.querySelector('#otW'), N = 10;
+  for (let k = 0; k < N; k++) {
+    const el = document.createElement('div'); el.className = 'ot-i'; el.innerHTML = img(k);
+    el.style.transform = `rotateZ(${k * 360 / N}deg) translateX(170px) rotateZ(${-k * 360 / N}deg) rotateX(-62deg)`;
+    w.appendChild(el);
+  }
+}
+/* B09 wheel */
+{
+  const p = panel(9, 'Wheel Carousel', 'click to rotate the rim',
+    `<div class="whl"><div class="whl-w" id="whW"></div></div>`);
+  const w = p.querySelector('#whW'), N = 10; let rot = 0;
+  for (let k = 0; k < N; k++) {
+    const el = document.createElement('div'); el.className = 'whl-i'; el.innerHTML = img(k);
+    el.style.transform = `rotate(${k * 360 / N}deg) translateY(-150px)`;
+    el.onclick = () => { rot -= 360 / N; w.style.transform = `rotate(${rot}deg)`; };
+    w.appendChild(el);
+  }
+  setInterval(() => { rot -= 360 / N; w.style.transform = `rotate(${rot}deg)`; }, 2600);
+}
+/* B10 timeline */
+panel(10, 'Timeline Carousel', 'scroll-revealed spine',
+  `<div class="tl">${D.map((d, k) => `<div class="tl-row" data-reveal>
+     <img src="${d.src}" alt="${d.title}" loading="lazy">
+     <div><b>${d.title}</b><small>Chapter 0${k + 1} · ${d.mood}</small></div></div>`).join('')}</div>`);
+
+/* B11 accordion */
+{
+  const p = panel(11, 'Accordion Carousel', 'flex-grow expansion',
+    `<div class="acc">${D.map(d => `<div class="acc-i"><img src="${d.src}" alt="${d.title}" loading="lazy"><span>${d.title}</span></div>`).join('')}</div>`);
+  const it = [...p.querySelectorAll('.acc-i')];
+  it[0].classList.add('open');
+  it.forEach(x => x.onclick = () => { it.forEach(y => y.classList.remove('open')); x.classList.add('open'); });
+}
+/* B12 layered depth */
+{
+  const p = panel(12, 'Layered Depth', 'mouse-parallax z-stack',
+    `<div class="ld" id="ldS"><div class="ld-w" id="ldW">
+      ${rep(4, k => `<div style="transform:translateZ(${k * 26}px) scale(${1 - k * .07});opacity:${1 - k * .22}">${img(k)}</div>`)}
+    </div></div>`);
+  Lab.parallax(p.querySelector('#ldS'), 1);
+  const w = p.querySelector('#ldW');
+  p.querySelector('#ldS').addEventListener('pointermove', e => {
+    const s = p.querySelector('#ldS');
+    w.style.setProperty('--mx', s.style.getPropertyValue('--mx'));
+    w.style.setProperty('--my', s.style.getPropertyValue('--my'));
+  });
+}
+/* B13 isometric */
+{
+  const p = panel(13, 'Isometric Carousel', 'rotated plane, lift on hover',
+    `<div class="iso"><div class="iso-w" id="isoW"></div></div>`);
+  const w = p.querySelector('#isoW');
+  D.forEach((d, k) => {
+    const el = document.createElement('div'); el.className = 'iso-i'; el.innerHTML = img(k);
+    const t = `translate3d(${(k - 2) * 96}px,${(k - 2) * 34}px,${k * 14}px)`;
+    el.style.setProperty('--t', t); el.style.transform = t;
+    el.onclick = () => Lab.lightbox(k);
+    w.appendChild(el);
+  });
+}
+/* B14 parallax */
+{
+  const p = panel(14, 'Parallax Carousel', 'layers move at different rates',
+    `<div class="px" id="pxS">
+      <div class="px-l" style="background-image:url('${D[4].src}');filter:blur(16px) brightness(.5)" data-d="6"></div>
+      <div class="px-l" style="background-image:url('${D[2].src}');opacity:.55;mix-blend-mode:screen" data-d="14"></div>
+      <div class="px-l" style="background-image:url('${D[0].src}');opacity:.85;-webkit-mask-image:radial-gradient(circle at 50% 45%,#000 32%,transparent 66%);mask-image:radial-gradient(circle at 50% 45%,#000 32%,transparent 66%)" data-d="26"></div>
+      <h4>Hu Tao</h4></div>`);
+  const s = p.querySelector('#pxS');
+  s.addEventListener('pointermove', e => {
+    const r = s.getBoundingClientRect(), mx = (e.clientX - r.left) / r.width - .5, my = (e.clientY - r.top) / r.height - .5;
+    s.querySelectorAll('.px-l').forEach(l => {
+      const d = +l.dataset.d;
+      l.style.transform = `translate(${-mx * d}px,${-my * d}px) scale(1.05)`;
+    });
+  });
+}
+/* B15 bento */
+panel(15, 'Bento Carousel', 'asymmetric grid cells',
+  `<div class="bn"><div class="a">${img(0)}</div><div class="b">${img(1)}</div>
+   <div class="c">${img(2)}</div><div>${img(3)}</div><div>${img(4)}</div>
+   <div class="b">${img(1)}</div><div>${img(3)}</div></div>`);
+
+/* B16 magazine */
+panel(16, 'Magazine Layout', 'editorial spread with drop cap',
+  `<div class="mag"><figure>${img(4)}</figure>
+   <div><h4>The Seventy-Seventh Director</h4>
+   <p class="drop">Between the lantern-lit streets and the quiet hills, she keeps two ledgers: one for the living, one for those already gone. Her verses are terrible. Her timing, immaculate.</p>
+   <p style="margin-top:12px">A five-frame study in mood — smile, joy, thought, mischief and grace — rendered in one consistent palette of ember, plum and ink.</p></div></div>`);
+
+/* B17 comic */
+panel(17, 'Comic Panel', 'inked borders with hard shadow',
+  `<div class="cm">${D.map((d, k) => `<div><b>${['Pow', 'Hm?', 'Hee', 'Bam', 'Ah…'][k]}</b>${img(k)}</div>`).join('')}
+   <div><b>End</b>${img(0)}</div></div>`);
+
+/* B18 floating island */
+{
+  const p = panel(18, 'Floating Island', 'independent bobbing with cast shadows',
+    `<div class="fi" id="fiS"></div>`);
+  const s = p.querySelector('#fiS');
+  D.forEach((d, k) => {
+    const el = document.createElement('div'); el.className = 'fi-i';
+    el.style.cssText += `left:${12 + k * 18}%;top:${k % 2 ? 22 : 40}%;animation-delay:${-k * 1.1}s`;
+    el.innerHTML = img(k);
+    el.onclick = () => Lab.lightbox(k);
+    s.appendChild(el);
+  });
+}
+/* B19 ribbon */
+panel(19, 'Ribbon Carousel', 'skewed 3D band, endless travel',
+  `<div class="rb"><div class="rb-w" style="transform:rotateY(-24deg) rotateX(8deg)">
+     ${rep(21, k => `<div class="rb-i">${img(k)}</div>`)}</div></div>`);
+
+/* B20 reflected coverflow */
+panel(20, 'Coverflow + Reflection', 'mirrored floor variant',
+  `<div class="rf">${D.map((d, k) => `<div style="display:grid;gap:2px">
+     <div class="rf-i">${img(k)}</div>
+     <img class="rf-m" src="${d.src}" alt="" aria-hidden="true" loading="lazy"></div>`).join('')}</div>`);
+
+document.querySelectorAll('.bx-body img').forEach((im, k) => im.onclick = im.onclick || (() => Lab.lightbox(k % D.length)));
+Lab.reveal();
