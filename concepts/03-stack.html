@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>03 · Stacked Deck — Hu Tao Carousel Lab</title>
+<meta name="description" content="A leaning pile of cards. Click any card in the stack and it swings out, rotates and lands on top while the rest settle back — spring-timed so the whole deck breathes with every shuffle.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🏮</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/theme.css">
+<style>
+.sk-stage{height:min(76vh,700px);display:grid;place-items:center;perspective:1400px}
+.sk-deck{position:relative;width:clamp(230px,30vw,340px);aspect-ratio:3/4;transform-style:preserve-3d}
+.sk-card{position:absolute;inset:0;border-radius:22px;overflow:hidden;cursor:pointer;
+  background:var(--ink-3);border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 26px 60px rgba(0,0,0,.6);
+  transition:transform .78s var(--spring),opacity .6s var(--ease-out),box-shadow .6s;
+  will-change:transform}
+.sk-card img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.sk-card .band{position:absolute;left:0;right:0;bottom:0;padding:26px 20px 18px;
+  background:linear-gradient(transparent,rgba(6,3,10,.92));
+  display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.sk-card .band b{font-family:var(--display);font-size:22px;font-weight:600}
+.sk-card .band em{font-style:normal;font-family:var(--mono);font-size:10px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--ember-2)}
+.sk-card .num{position:absolute;top:16px;right:18px;font-family:var(--mono);font-size:11px;letter-spacing:.2em;
+  padding:5px 10px;border-radius:999px;background:rgba(8,4,12,.6);border:1px solid var(--line-2);backdrop-filter:blur(6px)}
+.sk-card.top{box-shadow:0 40px 90px rgba(0,0,0,.72),0 0 0 1px rgba(255,140,80,.35),0 0 60px rgba(255,106,61,.22)}
+.sk-card.flying{transition:transform .55s var(--ease-out),opacity .55s}
+.sk-hint-arrows{display:flex;gap:26px;justify-content:center;color:var(--txt-dim);font-size:12px;
+  font-family:var(--mono);letter-spacing:.16em;text-transform:uppercase}
+</style>
+</head>
+<body>
+<header class="c-head">
+  <div class="c-eyebrow">Concept 03 — Shuffle & Rotate</div>
+  <h1 class="c-title">Stacked Deck</h1>
+  <p class="c-sub">A leaning pile of cards. Click any card in the stack and it swings out, rotates and lands on top while the rest settle back — spring-timed so the whole deck breathes with every shuffle.</p>
+  <div class="tagrow"><span class="tag">Spring physics</span><span class="tag">Rotation</span><span class="tag">Overlap depth</span><span class="tag">Swipe to discard</span><span class="tag">Drag throw</span><span class="tag">Keyboard</span><span class="tag">Autoplay</span></div>
+</header>
+
+<main>
+<section class="sk-stage noselect" id="sk">
+  <div class="sk-deck" id="skDeck"></div>
+</section>
+<div class="caption" id="skCap"></div>
+<div class="ctl-row">
+  <button class="btn" id="skPrev">↺ Send back</button>
+  <div class="dots" id="skDots"></div>
+  <button class="btn" id="skNext">Shuffle ↻</button>
+  <button class="btn" data-autoplay>▶ Auto-play</button>
+</div>
+<div class="thumbs" id="skThumbs"></div>
+<p class="hint">Click a card to pull it forward · drag the top card away to discard it</p>
+</main>
+
+<script src="../assets/data.js"></script>
+<script src="../assets/lab.js"></script>
+<script>
+const D = Lab.data, deck = document.getElementById('skDeck');
+let order = D.map((_, i) => i);           // order[0] = top card
+const tilt = [-7, 5, -3, 8, -5];
+
+const cards = D.map((d, k) => {
+  const c = document.createElement('div');
+  c.className = 'sk-card';
+  c.innerHTML = `<img src="${d.src}" alt="${d.title}" loading="lazy">
+    <div class="num">0${k + 1}</div>
+    <div class="band"><b>${d.title}</b><em>${d.mood}</em></div>`;
+  c.onclick = () => { order[0] === k ? Lab.lightbox(k) : bring(k); };
+  deck.appendChild(c); return c;
+});
+
+function render() {
+  order.forEach((k, p) => {
+    const c = cards[k];
+    c.style.transform = `translate3d(${p * 16}px,${p * 13}px,${-p * 60}px) rotate(${tilt[p % 5] * (p ? 1 : .4)}deg) scale(${1 - p * .045})`;
+    c.style.opacity = p > 4 ? 0 : 1 - p * .07;
+    c.style.zIndex = 50 - p;
+    c.classList.toggle('top', p === 0);
+  });
+  const setD = dots; setD && setD(order[0]);
+  thumbs && thumbs(order[0]);
+  Lab.caption(document.getElementById('skCap'), order[0]);
+}
+function bring(k) { order = [k, ...order.filter(x => x !== k)]; render(); }
+function cycle() { order = [...order.slice(1), order[0]]; render(); }
+function back() { order = [order[order.length - 1], ...order.slice(0, -1)]; render(); }
+
+const dots = Lab.dots(document.getElementById('skDots'), D.length, bring);
+const thumbs = Lab.thumbs(document.getElementById('skThumbs'), bring);
+document.getElementById('skNext').onclick = cycle;
+document.getElementById('skPrev').onclick = back;
+Lab.keys(back, cycle);
+Lab.wheel(document.getElementById('sk'), back, cycle);
+Lab.autoplay(3400, cycle, deck);
+
+/* drag the top card to throw it away */
+Lab.drag(deck,
+  (dx, dy) => {
+    const c = cards[order[0]];
+    c.style.transition = 'none';
+    c.style.transform = `translate3d(${dx}px,${dy}px,60px) rotate(${dx / 22}deg)`;
+  },
+  (dx, dy, v) => {
+    const c = cards[order[0]];
+    c.style.transition = '';
+    if (Math.abs(dx) > 110 || Math.abs(v) > .7) {
+      c.classList.add('flying');
+      c.style.transform = `translate3d(${Math.sign(dx || v) * 900}px,${dy}px,0) rotate(${Math.sign(dx || v) * 42}deg)`;
+      c.style.opacity = 0;
+      setTimeout(() => { c.classList.remove('flying'); cycle(); }, 380);
+    } else render();
+  });
+render();
+</script>
+</body>
+</html>

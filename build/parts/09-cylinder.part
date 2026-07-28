@@ -1,0 +1,96 @@
+---meta
+num=09
+name=Cylinder Drum
+kicker=Wrapped Around
+blurb=Ten panels wrapped onto the wall of a rotating drum. Cards on the far side dim behind atmospheric fog while the front face stays crisp; release a drag and momentum carries the drum to the nearest detent.
+tags=Cylindrical mapping, Depth fog, Momentum + detent snap, Backface dimming, Wheel spin, Autoplay
+---css
+.cy-stage{height:min(80vh,760px);display:grid;place-items:center;perspective:1300px;overflow:hidden;cursor:grab}
+.cy{position:relative;width:clamp(160px,19vw,240px);aspect-ratio:3/4;transform-style:preserve-3d;
+  transition:transform .9s var(--ease-out)}
+.cy.free{transition:none}
+.cy-p{position:absolute;inset:0;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.13);
+  background:var(--ink-3);box-shadow:0 20px 50px rgba(0,0,0,.55);cursor:pointer;
+  transition:filter .5s,opacity .5s}
+.cy-p img{width:100%;height:100%;object-fit:cover}
+.cy-p .cap2{position:absolute;left:0;right:0;bottom:0;padding:24px 12px 10px;font-family:var(--mono);font-size:10px;
+  letter-spacing:.2em;text-transform:uppercase;background:linear-gradient(transparent,rgba(6,3,10,.92))}
+.cy-p::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.45),transparent 30%,transparent 70%,rgba(0,0,0,.45))}
+.cy-p.front{box-shadow:0 30px 70px rgba(0,0,0,.7),0 0 0 1px rgba(255,150,90,.65),0 0 60px rgba(255,106,61,.25)}
+.cy-base{position:absolute;width:min(70vw,720px);aspect-ratio:1/.22;border-radius:50%;
+  border:1px solid rgba(255,140,80,.18);transform:translateY(min(23vw,270px)) rotateX(0deg);
+  background:radial-gradient(ellipse at 50% 50%,rgba(255,106,61,.10),transparent 70%);pointer-events:none}
+.cy-marks{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+.cy-marks i{width:2px;height:14px;background:rgba(255,255,255,.2);border-radius:2px;transition:.4s}
+.cy-marks i.on{height:24px;background:var(--ember);box-shadow:0 0 12px var(--ember)}
+---html
+<section class="stage cy-stage noselect" id="cy">
+  <div class="cy-base"></div>
+  <div class="cy" id="cyDrum"></div>
+  <div class="cy-marks" id="cyMarks"></div>
+</section>
+<div class="caption" id="cyCap"></div>
+<div class="ctl-row">
+  <button class="btn" id="cyPrev">‹ Rotate</button>
+  <div class="dots" id="cyDots"></div>
+  <button class="btn" id="cyNext">Rotate ›</button>
+  <button class="btn" data-autoplay>▶ Auto-play</button>
+</div>
+<p class="hint">Drag the drum · flick for momentum · wheel or arrows to step one panel</p>
+---js
+const D = Lab.data, drum = document.getElementById('cyDrum'), stage = document.getElementById('cy');
+const N = 10, SEG = 360 / N;
+const radius = () => Math.round((Math.min(innerWidth * .19, 240) / 2) / Math.tan(Math.PI / N)) + 40;
+let deg = 0, target = 0, vel = 0, dragging = false, ds = 0, moved = false;
+
+const panels = [...Array(N)].map((_, k) => {
+  const d = D[k % D.length];
+  const p = document.createElement('div');
+  p.className = 'cy-p';
+  p.innerHTML = `<img src="${d.src}" alt="${d.title}" loading="lazy"><div class="cap2">${d.title}</div>`;
+  p.onclick = () => { if (!moved) Lab.lightbox(k % D.length); };
+  drum.appendChild(p); return p;
+});
+document.getElementById('cyMarks').innerHTML = '<i></i>'.repeat(N);
+const marks = [...document.querySelectorAll('.cy-marks i')];
+
+function layout() {
+  const r = radius();
+  panels.forEach((p, k) => p.style.transform = `rotateY(${k * SEG}deg) translateZ(${r}px)`);
+}
+layout(); addEventListener('resize', layout);
+
+let front = -1;
+function frame() {
+  if (!dragging) {
+    deg += (target - deg) * .10 + vel;
+    vel *= .92; if (Math.abs(vel) < .01) vel = 0;
+    if (Math.abs(vel) > .2) target = Math.round(-deg / SEG) * -SEG;
+  }
+  drum.style.transform = `rotateY(${deg}deg)`;
+  const f = Lab.mod(Math.round(-deg / SEG), N);
+  panels.forEach((p, k) => {
+    const rel = Math.abs(Lab.mod(k - f + N / 2, N) - N / 2);
+    p.style.opacity = rel > 3.2 ? .12 : 1;
+    p.style.filter = `brightness(${Lab.clamp(1 - rel * .2, .25, 1)}) blur(${Math.min(rel * .7, 3)}px)`;
+    p.classList.toggle('front', k === f);
+  });
+  if (f !== front) {
+    front = f; marks.forEach((m, k) => m.classList.toggle('on', k === f));
+    const k = f % D.length; setDots(k); Lab.caption(document.getElementById('cyCap'), k);
+  }
+  requestAnimationFrame(frame);
+}
+const setDots = Lab.dots(document.getElementById('cyDots'), D.length, k => { target = -k * SEG; });
+drum.classList.add('free'); frame();
+
+const step = n => { target += n * SEG; vel = 0; };
+document.getElementById('cyNext').onclick = () => step(-1);
+document.getElementById('cyPrev').onclick = () => step(1);
+Lab.keys(() => step(1), () => step(-1));
+Lab.wheel(stage, () => step(1), () => step(-1));
+Lab.drag(stage,
+  dx => { dragging = true; moved = Math.abs(dx) > 6; deg = ds + dx * .32; },
+  (dx, dy, v) => { dragging = false; vel = v * 3.2; target = Math.round(deg / SEG) * SEG; setTimeout(() => moved = false, 60); },
+  () => ds = deg);
+Lab.autoplay(3000, () => step(-1), stage);

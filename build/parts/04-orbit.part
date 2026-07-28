@@ -1,0 +1,102 @@
+---meta
+num=04
+name=Infinite Orbit
+kicker=Gravity Well
+blurb=Five portraits circle a glowing ember core on an elliptical path. Rotation never stops; grab and fling to add inertia, and whichever card swings nearest the viewer takes focus, scale and light.
+tags=Infinite rotation, Inertia drag, Elliptical orbit, Depth scaling, Glow pulse, Autoplay, Wheel
+---css
+.ob-stage{height:min(80vh,760px);position:relative;display:grid;place-items:center;overflow:hidden;cursor:grab}
+.ob-core{position:absolute;width:150px;height:150px;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,#fff2d8,var(--ember) 38%,var(--crimson) 62%,transparent 74%);
+  filter:blur(2px);animation:obPulse 4.2s var(--ease-io) infinite;pointer-events:none}
+@keyframes obPulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.14);opacity:1}}
+.ob-ring{position:absolute;border-radius:50%;border:1px dashed rgba(255,255,255,.10);pointer-events:none}
+.ob-ring.r1{width:min(78vw,860px);aspect-ratio:1/.42}
+.ob-ring.r2{width:min(58vw,620px);aspect-ratio:1/.42;border-color:rgba(255,140,80,.14)}
+.ob-item{position:absolute;width:clamp(120px,15vw,196px);aspect-ratio:3/4;border-radius:16px;overflow:hidden;
+  border:1px solid rgba(255,255,255,.12);background:var(--ink-3);box-shadow:0 20px 50px rgba(0,0,0,.6);
+  will-change:transform,filter;cursor:pointer}
+.ob-item img{width:100%;height:100%;object-fit:cover}
+.ob-item .lbl{position:absolute;left:0;right:0;bottom:0;padding:22px 12px 10px;font-size:12px;letter-spacing:.14em;
+  text-transform:uppercase;font-family:var(--mono);background:linear-gradient(transparent,rgba(6,3,10,.9));
+  opacity:0;transition:.4s}
+.ob-item.focus{box-shadow:0 30px 70px rgba(0,0,0,.7),0 0 0 1px var(--ember),0 0 60px rgba(255,106,61,.35)}
+.ob-item.focus .lbl{opacity:1}
+.ob-readout{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}
+.ob-readout h3{font-family:var(--display);font-size:clamp(24px,4vw,40px);margin:0}
+.ob-readout p{margin:4px 0 0;font-family:var(--mono);font-size:10.5px;letter-spacing:.26em;
+  text-transform:uppercase;color:var(--ember-2)}
+---html
+<section class="stage ob-stage noselect" id="ob">
+  <div class="ob-ring r1"></div>
+  <div class="ob-ring r2"></div>
+  <div class="ob-core"></div>
+  <div class="ob-readout"><h3 id="obT">—</h3><p id="obM">—</p></div>
+</section>
+<div class="ctl-row">
+  <button class="btn" id="obSlow">− Slower</button>
+  <button class="btn on" data-spin>❚❚ Pause spin</button>
+  <button class="btn" id="obFast">Faster +</button>
+  <button class="btn" id="obRev">⇄ Reverse</button>
+</div>
+<div class="thumbs" id="obThumbs"></div>
+<p class="hint">Drag to fling · wheel to spin · click a card for fullscreen</p>
+---js
+const D = Lab.data, stage = document.getElementById('ob');
+const RX = () => Math.min(innerWidth * .34, 380), RY = () => Math.min(innerWidth * .34, 380) * .30;
+let ang = 0, dragStart = 0, speed = .0042, vel = 0, dragging = false, spin = true;
+
+const items = D.map((d, k) => {
+  const el = document.createElement('div');
+  el.className = 'ob-item';
+  el.innerHTML = `<img src="${d.src}" alt="${d.title}" loading="lazy"><div class="lbl">${d.title}</div>`;
+  el.onclick = () => { if (!moved) Lab.lightbox(k); };
+  stage.appendChild(el); return el;
+});
+const thumbs = Lab.thumbs(document.getElementById('obThumbs'), k => {
+  const target = -(k / D.length) * Math.PI * 2 + Math.PI / 2;
+  vel = 0; ang = target; });
+
+let focus = -1, moved = false;
+function frame() {
+  if (!dragging) { ang += speed + vel; vel *= .94; if (Math.abs(vel) < 1e-5) vel = 0; }
+  let best = 0, bestD = -2;
+  items.forEach((el, k) => {
+    const a = ang + (k / D.length) * Math.PI * 2;
+    const s = Math.sin(a);                    // depth: 1 = nearest viewer
+    const x = Math.cos(a) * RX(), y = s * RY();
+    const sc = .55 + (s + 1) / 2 * .62;
+    el.style.transform = `translate3d(${x}px,${y}px,0) scale(${sc})`;
+    el.style.zIndex = Math.round((s + 1) * 100);
+    el.style.filter = `brightness(${.55 + (s + 1) / 2 * .55}) blur(${(1 - (s + 1) / 2) * 2.2}px)`;
+    el.style.opacity = .35 + (s + 1) / 2 * .65;
+    if (s > bestD) { bestD = s; best = k; }
+  });
+  if (best !== focus) {
+    focus = best;
+    items.forEach((e, k) => e.classList.toggle('focus', k === best));
+    document.getElementById('obT').textContent = D[best].title;
+    document.getElementById('obM').textContent = D[best].mood;
+    thumbs(best);
+  }
+  requestAnimationFrame(frame);
+}
+frame();
+
+Lab.drag(stage,
+  dx => { dragging = true; moved = Math.abs(dx) > 6; ang += 0; vel = 0; ang = dragStart + dx * .006; },
+  (dx, dy, v) => { dragging = false; vel = v * .05; setTimeout(() => moved = false, 60); },
+  () => { dragStart = ang; });
+stage.addEventListener('wheel', e => { e.preventDefault(); vel += e.deltaY * .00012; }, { passive: false });
+Lab.keys(() => vel -= .02, () => vel += .02);
+
+document.getElementById('obFast').onclick = () => speed = Lab.clamp(speed * 1.6, .0005, .05);
+document.getElementById('obSlow').onclick = () => speed = Lab.clamp(speed * .6, .0002, .05);
+document.getElementById('obRev').onclick = () => speed = -speed;
+const spinBtn = document.querySelector('[data-spin]');
+let keep = speed;
+spinBtn.onclick = () => {
+  spin = !spin;
+  if (spin) { speed = keep; spinBtn.textContent = '❚❚ Pause spin'; spinBtn.classList.add('on'); }
+  else { keep = speed; speed = 0; spinBtn.textContent = '▶ Resume spin'; spinBtn.classList.remove('on'); }
+};

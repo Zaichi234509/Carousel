@@ -1,0 +1,119 @@
+---meta
+num=11
+name=Masonry Gallery
+kicker=FLIP Rearrange
+blurb=A Pinterest-style column grid where tiles take different heights. Shuffle, filter or reorder and every tile animates between positions using the FLIP technique — real layout, real transitions, no jumping.
+tags=Masonry columns, FLIP animation, Filter chips, Staggered reveal, Lazy loading, Click to expand, Responsive
+---css
+.ms-wrap{padding:0 clamp(16px,5vw,64px) 30px}
+.ms-grid{column-count:4;column-gap:16px}
+@media(max-width:1200px){.ms-grid{column-count:3}}
+@media(max-width:820px){.ms-grid{column-count:2}}
+@media(max-width:520px){.ms-grid{column-count:1}}
+.ms-tile{break-inside:avoid;margin:0 0 16px;position:relative;border-radius:18px;overflow:hidden;
+  background:var(--ink-3);border:1px solid var(--line);cursor:zoom-in;
+  transition:transform .7s var(--ease-out),opacity .5s,box-shadow .5s;will-change:transform}
+.ms-tile img{width:100%;display:block;object-fit:cover;transition:transform .9s var(--ease-out),filter .6s}
+.ms-tile.h1 img{aspect-ratio:3/4}
+.ms-tile.h2 img{aspect-ratio:1/1}
+.ms-tile.h3 img{aspect-ratio:4/5}
+.ms-tile.h4 img{aspect-ratio:3/5}
+.ms-tile.h5 img{aspect-ratio:5/4}
+.ms-tile:hover{box-shadow:0 26px 60px rgba(0,0,0,.6),0 0 0 1px rgba(255,150,90,.45);z-index:5}
+.ms-tile:hover img{transform:scale(1.07)}
+.ms-tile .ov{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+  padding:16px;opacity:0;transition:.5s var(--ease-out);
+  background:linear-gradient(transparent 40%,rgba(6,3,10,.92))}
+.ms-tile:hover .ov{opacity:1}
+.ms-tile .ov b{font-family:var(--display);font-size:20px}
+.ms-tile .ov small{font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--ember-2)}
+.ms-tile .pin{position:absolute;top:12px;right:12px;padding:7px 13px;border-radius:999px;font-size:11px;
+  background:var(--crimson);opacity:0;transform:translateY(-6px);transition:.4s var(--ease-out)}
+.ms-tile:hover .pin{opacity:1;transform:none}
+.ms-tile.moving{z-index:9}
+.ms-chips{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;padding:6px 16px 26px}
+---html
+<div class="ms-chips" id="msChips"></div>
+<div class="ms-wrap"><div class="ms-grid" id="msGrid"></div></div>
+<div class="ctl-row">
+  <button class="btn" id="msShuffle">⤮ Shuffle layout</button>
+  <button class="btn" id="msDensity">▦ Denser</button>
+  <button class="btn" data-autoplay>▶ Auto-shuffle</button>
+</div>
+<p class="hint">Every reorder is FLIP-animated · hover for detail · click any tile for fullscreen</p>
+---js
+const D = Lab.data, grid = document.getElementById('msGrid');
+const H = ['h1', 'h2', 'h3', 'h4', 'h5'];
+let items = [];
+for (let r = 0; r < 4; r++) D.forEach((d, k) => items.push({ d, k, h: H[(k + r) % 5] }));
+
+function paint() {
+  grid.innerHTML = '';
+  items.forEach((it, n) => {
+    const t = document.createElement('figure');
+    t.className = 'ms-tile ' + it.h;
+    t.dataset.key = it.k + '-' + n;
+    t.innerHTML = `<img src="${it.d.src}" alt="${it.d.title}" loading="lazy">
+      <span class="pin">Save</span>
+      <figcaption class="ov"><b>${it.d.title}</b><small>${it.d.mood}</small></figcaption>`;
+    t.onclick = () => Lab.lightbox(it.k);
+    grid.appendChild(t);
+  });
+}
+/* FLIP */
+function flip(mutate) {
+  const before = new Map();
+  [...grid.children].forEach(c => before.set(c.dataset.key, c.getBoundingClientRect()));
+  mutate();
+  [...grid.children].forEach(c => {
+    const b = before.get(c.dataset.key); if (!b) {
+      c.style.opacity = 0; c.style.transform = 'scale(.9)';
+      requestAnimationFrame(() => { c.style.opacity = 1; c.style.transform = ''; }); return;
+    }
+    const a = c.getBoundingClientRect();
+    const dx = b.left - a.left, dy = b.top - a.top, sy = b.height / a.height;
+    if (!dx && !dy && Math.abs(sy - 1) < .01) return;
+    c.classList.add('moving');
+    c.style.transition = 'none';
+    c.style.transform = `translate(${dx}px,${dy}px) scaleY(${sy})`;
+    requestAnimationFrame(() => {
+      c.style.transition = '';
+      c.style.transform = '';
+      setTimeout(() => c.classList.remove('moving'), 700);
+    });
+  });
+}
+function shuffle() {
+  flip(() => {
+    items = items.map(i => ({ ...i, h: H[Math.floor(Math.random() * 5)] }))
+                 .sort(() => Math.random() - .5);
+    paint();
+  });
+}
+/* filter chips */
+const chips = document.getElementById('msChips');
+let filter = 'all';
+[{ id: 'all', label: 'All moods' }, ...D.map(d => ({ id: d.id, label: d.title }))].forEach(c => {
+  const b = document.createElement('button');
+  b.className = 'btn' + (c.id === 'all' ? ' on' : '');
+  b.textContent = c.label;
+  b.onclick = () => {
+    filter = c.id;
+    [...chips.children].forEach(x => x.classList.toggle('on', x === b));
+    flip(() => [...grid.children].forEach(t => {
+      const show = filter === 'all' || t.querySelector('b').textContent.toLowerCase() === c.label.toLowerCase();
+      t.style.display = show ? '' : 'none';
+    }));
+  };
+  chips.appendChild(b);
+});
+let dense = false;
+document.getElementById('msDensity').onclick = e => {
+  dense = !dense;
+  e.currentTarget.classList.toggle('on', dense);
+  e.currentTarget.textContent = dense ? '▤ Looser' : '▦ Denser';
+  flip(() => { grid.style.columnCount = dense ? 6 : ''; grid.style.columnGap = dense ? '10px' : ''; });
+};
+document.getElementById('msShuffle').onclick = shuffle;
+Lab.autoplay(3600, shuffle, grid);
+paint();

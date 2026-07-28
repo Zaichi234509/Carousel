@@ -1,0 +1,91 @@
+---meta
+num=06
+name=Floating Glass
+kicker=Glassmorphism
+blurb=Frosted panels hover above a heavily blurred bloom of the active artwork. Each card breathes on its own sine offset, catches a moving specular streak, and tilts toward the cursor with 3D mouse parallax.
+tags=Glassmorphism, Backdrop blur, Floating animation, Mouse parallax, Glow pulse, Magnetic hover, Fade + scale
+---css
+.gl-stage{position:relative;min-height:min(78vh,720px);display:grid;place-items:center;overflow:hidden;
+  perspective:1200px;padding:20px}
+.gl-bloom{position:absolute;inset:-18%;background-size:cover;background-position:center;
+  filter:blur(80px) saturate(1.5) brightness(.62);transform:scale(1.2);transition:background-image .8s,transform 1.2s var(--ease-out);
+  opacity:.9}
+.gl-bloom::after{content:"";position:absolute;inset:0;background:rgba(8,4,14,.35)}
+.gl-row{position:relative;display:flex;gap:clamp(12px,2vw,26px);flex-wrap:wrap;justify-content:center;
+  transform-style:preserve-3d;
+  transform:rotateY(calc(var(--mx,0) * 7deg)) rotateX(calc(var(--my,0) * -6deg));
+  transition:transform .5s var(--ease-out)}
+.gl-card{position:relative;width:clamp(150px,17vw,214px);aspect-ratio:3/4;border-radius:24px;overflow:hidden;
+  cursor:pointer;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.22);
+  box-shadow:0 24px 60px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.35);
+  backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);
+  animation:glFloat 7s var(--ease-io) infinite;
+  transition:transform .6s var(--spring),box-shadow .6s,border-color .6s}
+.gl-card:nth-child(2){animation-delay:-1.2s}.gl-card:nth-child(3){animation-delay:-2.5s}
+.gl-card:nth-child(4){animation-delay:-3.7s}.gl-card:nth-child(5){animation-delay:-5s}
+@keyframes glFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-20px) rotate(.8deg)}}
+.gl-card img{width:100%;height:100%;object-fit:cover;opacity:.92;transition:.7s var(--ease-out)}
+.gl-card::after{content:"";position:absolute;top:-60%;left:-60%;width:70%;height:220%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.42),transparent);
+  transform:rotate(18deg) translateX(-40%);transition:transform 1.1s var(--ease-out);pointer-events:none}
+.gl-card:hover::after{transform:rotate(18deg) translateX(320%)}
+.gl-card:hover{transform:translateY(-24px) scale(1.07);border-color:rgba(255,180,120,.7);
+  box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 70px rgba(255,140,80,.4),inset 0 1px 0 rgba(255,255,255,.5)}
+.gl-card:hover img{opacity:1;transform:scale(1.06)}
+.gl-card .plate{position:absolute;left:10px;right:10px;bottom:10px;padding:11px 13px;border-radius:15px;
+  background:rgba(14,8,20,.5);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(14px)}
+.gl-card .plate b{display:block;font-size:14px}
+.gl-card .plate small{font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--ember-2)}
+.gl-card.active{outline:1px solid rgba(255,170,110,.85);outline-offset:3px}
+.gl-orb{position:absolute;border-radius:50%;filter:blur(30px);pointer-events:none;mix-blend-mode:screen}
+---html
+<section class="gl-stage" id="gl">
+  <div class="gl-bloom" id="glBloom"></div>
+  <div class="gl-row" id="glRow"></div>
+</section>
+<div class="caption" id="glCap"></div>
+<div class="ctl-row">
+  <button class="btn" id="glPrev">‹</button>
+  <div class="dots" id="glDots"></div>
+  <button class="btn" id="glNext">›</button>
+  <button class="btn" data-autoplay>▶ Auto-play</button>
+</div>
+<p class="hint">Move the cursor to tilt the pane · hover for the specular sweep · click to expand</p>
+---js
+const D = Lab.data, stage = document.getElementById('gl'), row = document.getElementById('glRow');
+const bloom = document.getElementById('glBloom');
+let i = 0;
+
+D.forEach((d, k) => {
+  const c = document.createElement('article');
+  c.className = 'gl-card';
+  c.innerHTML = `<img src="${d.src}" alt="${d.title}" loading="lazy">
+    <div class="plate"><b>${d.title}</b><small>${d.mood}</small></div>`;
+  c.onmouseenter = () => set(k);
+  c.onclick = () => Lab.lightbox(k);
+  row.appendChild(c);
+});
+/* soft colour orbs */
+[['12%', '18%', 260, 'rgba(255,106,61,.5)'], ['78%', '62%', 300, 'rgba(123,63,157,.5)'],
+ ['48%', '86%', 220, 'rgba(226,58,78,.45)']].forEach(([l, t, s, c]) => {
+  const o = document.createElement('div'); o.className = 'gl-orb';
+  o.style.cssText = `left:${l};top:${t};width:${s}px;height:${s}px;background:${c}`;
+  stage.appendChild(o);
+});
+
+const cards = [...row.querySelectorAll('.gl-card')];
+const setDots = Lab.dots(document.getElementById('glDots'), D.length, set);
+function set(k) {
+  i = Lab.mod(k, D.length);
+  bloom.style.backgroundImage = `url('${D[i].src}')`;
+  cards.forEach((c, n) => c.classList.toggle('active', n === i));
+  setDots(i); Lab.caption(document.getElementById('glCap'), i);
+}
+document.getElementById('glNext').onclick = () => set(i + 1);
+document.getElementById('glPrev').onclick = () => set(i - 1);
+Lab.keys(() => set(i - 1), () => set(i + 1));
+Lab.wheel(stage, () => set(i - 1), () => set(i + 1));
+Lab.parallax(stage, 1);
+Lab.autoplay(3200, () => set(i + 1), stage);
+Lab.magnetic('.ctl-row .btn', .25);
+set(0);

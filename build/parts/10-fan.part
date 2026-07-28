@@ -1,0 +1,86 @@
+---meta
+num=10
+name=Fan Deck
+kicker=Poker Spread
+blurb=Cards held like a hand of playing cards, pivoting from a point below the frame. Hover fans the spread wider and lifts the card under the cursor; click and it flies to centre stage while the rest close ranks.
+tags=Pivot transform-origin, Hover fan-out, Elastic bounce, Click to centre, Magnetic hover, Keyboard
+---css
+.fn-stage{height:min(78vh,720px);position:relative;display:grid;place-items:end center;padding-bottom:40px;
+  perspective:1400px;overflow:hidden}
+.fn-hand{position:relative;width:1px;height:1px;transform:translateY(-24vh)}
+.fn-card{position:absolute;width:clamp(170px,20vw,262px);aspect-ratio:3/4.1;left:0;top:0;
+  margin-left:calc(clamp(170px,20vw,262px) / -2);
+  transform-origin:50% 155%;border-radius:18px;overflow:hidden;cursor:pointer;background:var(--ink-3);
+  border:1px solid rgba(255,255,255,.16);box-shadow:0 22px 55px rgba(0,0,0,.62);
+  transition:transform .8s var(--spring),box-shadow .5s,filter .5s}
+.fn-card img{width:100%;height:100%;object-fit:cover;transition:.7s var(--ease-out)}
+.fn-card .pip{position:absolute;top:11px;left:13px;font-family:var(--display);font-size:16px;
+  color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.8)}
+.fn-card .pip.b{top:auto;left:auto;bottom:11px;right:13px;transform:rotate(180deg)}
+.fn-card .nameplate{position:absolute;left:0;right:0;bottom:0;padding:30px 14px 14px;
+  background:linear-gradient(transparent,rgba(6,3,10,.92));opacity:0;transform:translateY(10px);transition:.5s var(--ease-out)}
+.fn-card .nameplate b{font-family:var(--display);font-size:19px}
+.fn-card .nameplate small{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--ember-2);margin-top:2px}
+.fn-card:hover .nameplate,.fn-card.sel .nameplate{opacity:1;transform:none}
+.fn-card:hover{box-shadow:0 40px 90px rgba(0,0,0,.72),0 0 0 1px rgba(255,160,100,.5)}
+.fn-card.sel{box-shadow:0 50px 110px rgba(0,0,0,.78),0 0 0 1px var(--ember),0 0 80px rgba(255,106,61,.3);z-index:60!important}
+.fn-card.dim{filter:brightness(.55) saturate(.75)}
+.fn-felt{position:absolute;inset:auto 0 -10% 0;height:56%;
+  background:radial-gradient(ellipse at 50% 100%,rgba(255,106,61,.16),transparent 68%);pointer-events:none}
+---html
+<section class="fn-stage noselect" id="fn">
+  <div class="fn-felt"></div>
+  <div class="fn-hand" id="fnHand"></div>
+</section>
+<div class="caption" id="fnCap"></div>
+<div class="ctl-row">
+  <button class="btn" id="fnPrev">‹ Prev card</button>
+  <button class="btn" id="fnCollapse">⤡ Collapse hand</button>
+  <button class="btn" id="fnNext">Next card ›</button>
+  <button class="btn" data-autoplay>▶ Auto-play</button>
+</div>
+<div class="thumbs" id="fnThumbs"></div>
+<p class="hint">Hover to fan the spread · click a card to centre it · click again for fullscreen</p>
+---js
+const D = Lab.data, hand = document.getElementById('fnHand'), stage = document.getElementById('fn');
+let sel = 2, spread = 15, hover = -1, collapsed = false;
+
+const cards = D.map((d, k) => {
+  const c = document.createElement('div');
+  c.className = 'fn-card';
+  c.innerHTML = `<img src="${d.src}" alt="${d.title}" loading="lazy">
+    <div class="pip">${d.title[0]}</div><div class="pip b">${d.title[0]}</div>
+    <div class="nameplate"><b>${d.title}</b><small>${d.mood}</small></div>`;
+  c.onmouseenter = () => { hover = k; render(); };
+  c.onmouseleave = () => { hover = -1; render(); };
+  c.onclick = () => (k === sel ? Lab.lightbox(k) : pick(k));
+  hand.appendChild(c); return c;
+});
+function render() {
+  const mid = (D.length - 1) / 2;
+  cards.forEach((c, k) => {
+    const off = k - mid;
+    const s = collapsed ? 3 : spread;
+    const rot = off * s;
+    const lift = (hover === k ? -46 : 0) + (sel === k ? -30 : 0);
+    const push = hover > -1 && k !== hover ? Math.sign(k - hover) * 18 : 0;
+    c.style.transform = `translate(${off * (collapsed ? 12 : 10) + push}px,${lift}px) rotate(${rot}deg) scale(${sel === k ? 1.06 : hover === k ? 1.04 : 1})`;
+    c.style.zIndex = hover === k ? 50 : sel === k ? 40 : 10 + k;
+    c.classList.toggle('sel', sel === k);
+    c.classList.toggle('dim', hover > -1 && hover !== k);
+  });
+}
+function pick(k) { sel = Lab.mod(k, D.length); render(); thumbs(sel); Lab.caption(document.getElementById('fnCap'), sel); }
+const thumbs = Lab.thumbs(document.getElementById('fnThumbs'), pick);
+stage.addEventListener('pointerenter', () => { spread = 22; render(); });
+stage.addEventListener('pointerleave', () => { spread = 15; hover = -1; render(); });
+document.getElementById('fnNext').onclick = () => pick(sel + 1);
+document.getElementById('fnPrev').onclick = () => pick(sel - 1);
+document.getElementById('fnCollapse').onclick = e => { collapsed = !collapsed;
+  e.currentTarget.classList.toggle('on', collapsed);
+  e.currentTarget.textContent = collapsed ? '⤢ Fan out' : '⤡ Collapse hand'; render(); };
+Lab.keys(() => pick(sel - 1), () => pick(sel + 1));
+Lab.wheel(stage, () => pick(sel - 1), () => pick(sel + 1));
+Lab.autoplay(3000, () => pick(sel + 1), stage);
+pick(2);

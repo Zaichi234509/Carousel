@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>07 · 3D Cube — Hu Tao Carousel Lab</title>
+<meta name="description" content="Artwork mapped onto the faces of a real perspective cube. Drag to spin freely on two axes, or step face-to-face with a snapped quarter-turn; edges catch a specular highlight as they pass the light.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🏮</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/theme.css">
+<style>
+.cb-stage{height:min(78vh,720px);display:grid;place-items:center;perspective:1500px;cursor:grab;overflow:hidden}
+.cb{position:relative;width:var(--s);height:var(--s);transform-style:preserve-3d;
+  --s:clamp(200px,26vw,330px);
+  transition:transform 1s var(--spring)}
+.cb.free{transition:none}
+.cb .f{position:absolute;inset:0;overflow:hidden;border:1px solid rgba(255,255,255,.18);
+  background:var(--ink-3);box-shadow:inset 0 0 60px rgba(0,0,0,.55);backface-visibility:hidden}
+.cb .f img{width:100%;height:100%;object-fit:cover}
+.cb .f::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(140deg,rgba(255,255,255,.22),transparent 45%,rgba(0,0,0,.4));mix-blend-mode:overlay}
+.cb .f b{position:absolute;left:12px;bottom:12px;font-family:var(--mono);font-size:10px;letter-spacing:.22em;
+  text-transform:uppercase;padding:5px 10px;border-radius:999px;background:rgba(6,3,10,.6);
+  border:1px solid var(--line-2);backdrop-filter:blur(6px);z-index:2}
+.f0{transform:translateZ(calc(var(--s)/2))}
+.f1{transform:rotateY(90deg) translateZ(calc(var(--s)/2))}
+.f2{transform:rotateY(180deg) translateZ(calc(var(--s)/2))}
+.f3{transform:rotateY(-90deg) translateZ(calc(var(--s)/2))}
+.f4{transform:rotateX(90deg) translateZ(calc(var(--s)/2))}
+.f5{transform:rotateX(-90deg) translateZ(calc(var(--s)/2))}
+.cb-shadow{position:absolute;width:min(46vw,340px);height:40px;border-radius:50%;
+  background:radial-gradient(ellipse,rgba(0,0,0,.7),transparent 70%);filter:blur(14px);
+  transform:translateY(calc(clamp(200px,26vw,330px)/1.35))}
+</style>
+</head>
+<body>
+<header class="c-head">
+  <div class="c-eyebrow">Concept 07 — Six Faces, Five Moods</div>
+  <h1 class="c-title">3D Cube</h1>
+  <p class="c-sub">Artwork mapped onto the faces of a real perspective cube. Drag to spin freely on two axes, or step face-to-face with a snapped quarter-turn; edges catch a specular highlight as they pass the light.</p>
+  <div class="tagrow"><span class="tag">True 3D transform</span><span class="tag">Two-axis drag</span><span class="tag">Snap rotation</span><span class="tag">Perspective camera</span><span class="tag">Elastic bounce</span><span class="tag">Keyboard</span><span class="tag">Autoplay</span></div>
+</header>
+
+<main>
+<section class="cb-stage noselect" id="cbStage">
+  <div class="cb-shadow"></div>
+  <div class="cb" id="cb"></div>
+</section>
+<div class="caption" id="cbCap"></div>
+<div class="ctl-row">
+  <button class="btn" id="cbL">↺ Left</button>
+  <button class="btn" id="cbU">↑ Up</button>
+  <button class="btn" id="cbD">↓ Down</button>
+  <button class="btn" id="cbR">Right ↻</button>
+  <button class="btn" data-autoplay>▶ Auto-play</button>
+</div>
+<div class="thumbs" id="cbThumbs"></div>
+<p class="hint">Drag to tumble freely · buttons snap 90° · arrow keys rotate</p>
+</main>
+
+<script src="../assets/data.js"></script>
+<script src="../assets/lab.js"></script>
+<script>
+const D = Lab.data, cube = document.getElementById('cb'), stage = document.getElementById('cbStage');
+[...Array(6)].forEach((_, f) => {
+  const d = D[f % D.length];
+  const el = document.createElement('div');
+  el.className = 'f f' + f;
+  el.innerHTML = `<img src="${d.src}" alt="${d.title}" loading="lazy"><b>${d.title}</b>`;
+  el.onclick = () => { if (!moved) Lab.lightbox(f % D.length); };
+  cube.appendChild(el);
+});
+/* face index → (rx,ry) that brings it to camera */
+const POSE = [[0, 0], [0, -90], [0, -180], [0, 90], [-90, 0], [90, 0]];
+let ry = -22, rx = -14, face = 0, moved = false, sx = 0, sy = 0;
+
+function apply(free) {
+  cube.classList.toggle('free', !!free);
+  cube.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+}
+function toFace(f) {
+  face = Lab.mod(f, 6);
+  [rx, ry] = POSE[face];
+  apply(false);
+  const k = face % D.length;
+  Lab.caption(document.getElementById('cbCap'), k); thumbs(k);
+}
+const thumbs = Lab.thumbs(document.getElementById('cbThumbs'), k => toFace(k));
+
+document.getElementById('cbR').onclick = () => { ry -= 90; apply(false); after(); };
+document.getElementById('cbL').onclick = () => { ry += 90; apply(false); after(); };
+document.getElementById('cbU').onclick = () => { rx += 90; apply(false); after(); };
+document.getElementById('cbD').onclick = () => { rx -= 90; apply(false); after(); };
+function after() {
+  const y = Lab.mod(Math.round(ry / 90), 4), x = Lab.mod(Math.round(rx / 90), 4);
+  const map = { 0: 0, 1: 3, 2: 2, 3: 1 };
+  const k = (x === 0 ? map[y] : x === 1 ? 5 : x === 3 ? 4 : map[y]) % D.length;
+  Lab.caption(document.getElementById('cbCap'), k); thumbs(k);
+}
+Lab.drag(stage,
+  (dx, dy) => { moved = Math.abs(dx) + Math.abs(dy) > 8; ry = sy + dx * .38; rx = sx - dy * .38; apply(true); },
+  () => { setTimeout(() => moved = false, 60); ry = Math.round(ry / 90) * 90; rx = Math.round(rx / 90) * 90; apply(false); after(); },
+  () => { sy = ry; sx = rx; });
+Lab.keys(() => { ry += 90; apply(false); after(); }, () => { ry -= 90; apply(false); after(); });
+Lab.wheel(stage, () => { rx += 90; apply(false); after(); }, () => { rx -= 90; apply(false); after(); });
+Lab.autoplay(3000, () => { ry -= 90; apply(false); after(); }, stage);
+apply(false); Lab.caption(document.getElementById('cbCap'), 0); thumbs(0);
+</script>
+</body>
+</html>

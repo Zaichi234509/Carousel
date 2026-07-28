@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>08 · Helix Spiral — Hu Tao Carousel Lab</title>
+<meta name="description" content="Twenty cards wound into a double-turn spiral. The camera climbs the helix forever — scroll or drag to travel faster, and whichever card crosses the focal plane brightens, straightens and steps toward the lens.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🏮</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/theme.css">
+<style>
+.hx-stage{height:min(86vh,860px);position:relative;overflow:hidden;perspective:1400px;
+  perspective-origin:50% 50%;cursor:grab}
+.hx-world{position:absolute;inset:0;transform-style:preserve-3d;display:grid;place-items:center}
+.hx-card{position:absolute;width:clamp(120px,14vw,190px);aspect-ratio:3/4;border-radius:14px;overflow:hidden;
+  border:1px solid rgba(255,255,255,.12);background:var(--ink-3);box-shadow:0 20px 46px rgba(0,0,0,.6);
+  will-change:transform,opacity,filter;cursor:pointer}
+.hx-card img{width:100%;height:100%;object-fit:cover}
+.hx-card .tag2{position:absolute;left:0;right:0;bottom:0;padding:20px 10px 8px;font-family:var(--mono);
+  font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;
+  background:linear-gradient(transparent,rgba(6,3,10,.9));opacity:0;transition:.4s}
+.hx-card.hot{box-shadow:0 30px 70px rgba(0,0,0,.7),0 0 0 1px var(--ember),0 0 60px rgba(255,106,61,.32)}
+.hx-card.hot .tag2{opacity:1}
+.hx-axis{position:absolute;left:50%;top:0;bottom:0;width:1px;
+  background:linear-gradient(180deg,transparent,rgba(255,140,80,.35),transparent);pointer-events:none}
+.hx-vig{position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 50%,transparent 42%,rgba(6,3,10,.85) 88%)}
+.hx-hud{position:absolute;left:26px;top:26px;font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;
+  text-transform:uppercase;color:var(--txt-dim);line-height:2;pointer-events:none}
+.hx-hud b{color:var(--ember-2)}
+</style>
+</head>
+<body>
+<header class="c-head">
+  <div class="c-eyebrow">Concept 08 — Endless Climb</div>
+  <h1 class="c-title">Helix Spiral</h1>
+  <p class="c-sub">Twenty cards wound into a double-turn spiral. The camera climbs the helix forever — scroll or drag to travel faster, and whichever card crosses the focal plane brightens, straightens and steps toward the lens.</p>
+  <div class="tagrow"><span class="tag">Spiral geometry</span><span class="tag">Camera travel</span><span class="tag">Infinite loop</span><span class="tag">Depth fog</span><span class="tag">Scroll-driven</span><span class="tag">Inertia</span><span class="tag">Focus snap</span></div>
+</header>
+
+<main>
+<section class="stage hx-stage noselect" id="hx">
+  <div class="hx-axis"></div>
+  <div class="hx-world" id="hxWorld"></div>
+  <div class="hx-vig"></div>
+  <div class="hx-hud">Altitude <b id="hxAlt">0.0</b><br>Focus <b id="hxFoc">—</b><br>Velocity <b id="hxVel">0.00</b></div>
+</section>
+<div class="ctl-row">
+  <button class="btn" id="hxDown">↓ Descend</button>
+  <button class="btn on" data-climb>❚❚ Pause climb</button>
+  <button class="btn" id="hxUp">↑ Ascend</button>
+</div>
+<div class="thumbs" id="hxThumbs"></div>
+<p class="hint">Scroll or drag vertically to fly the camera · click a lit card to expand</p>
+</main>
+
+<script src="../assets/data.js"></script>
+<script src="../assets/lab.js"></script>
+<script>
+const D = Lab.data, world = document.getElementById('hxWorld'), stage = document.getElementById('hx');
+const N = 20, TURN = 10, R = () => Math.min(innerWidth * .22, 250), STEP = 78;
+let t = 0, vel = 0, auto = .028, climbing = true, dragging = false, ds = 0, moved = false;
+
+const cards = [...Array(N)].map((_, k) => {
+  const d = D[k % D.length];
+  const c = document.createElement('div');
+  c.className = 'hx-card';
+  c.innerHTML = `<img src="${d.src}" alt="${d.title}" loading="lazy"><div class="tag2">${d.title}</div>`;
+  c.onclick = () => { if (!moved) Lab.lightbox(k % D.length); };
+  world.appendChild(c); return c;
+});
+const thumbs = Lab.thumbs(document.getElementById('hxThumbs'), k => {
+  const target = cards.findIndex((_, n) => n % D.length === k && n >= 5);
+  t = target - 2.0; vel = 0;
+});
+let hot = -1;
+function frame() {
+  if (!dragging) { if (climbing) t += auto; t += vel; vel *= .93; if (Math.abs(vel) < 1e-4) vel = 0; }
+  t = Lab.mod(t, N);
+  let best = 0, bd = 1e9;
+  cards.forEach((c, k) => {
+    let p = k - t; p = Lab.mod(p + N / 2, N) - N / 2;      // wrap to [-N/2, N/2)
+    const a = (p / TURN) * Math.PI * 2;
+    const x = Math.sin(a) * R(), z = Math.cos(a) * R() - 240, y = -p * STEP * .34 + 30;
+    const near = Math.abs(p);
+    c.style.transform = `translate3d(${x}px,${y}px,${z}px) rotateY(${-a * 180 / Math.PI}deg) scale(${1 - Math.min(near, 6) * .045})`;
+    c.style.opacity = near > 7 ? 0 : Lab.clamp(1 - near * .1, .12, 1);
+    c.style.filter = `brightness(${Lab.clamp(1 - near * .12, .28, 1)}) blur(${Math.min(near * .55, 4)}px)`;
+    c.style.zIndex = Math.round(1000 - near * 20);
+    if (near < bd) { bd = near; best = k; }
+  });
+  if (best !== hot) {
+    hot = best;
+    cards.forEach((c, k) => c.classList.toggle('hot', k === best));
+    document.getElementById('hxFoc').textContent = D[best % D.length].title;
+    thumbs(best % D.length);
+  }
+  document.getElementById('hxAlt').textContent = t.toFixed(1);
+  document.getElementById('hxVel').textContent = (auto * climbing + vel).toFixed(3);
+  requestAnimationFrame(frame);
+}
+frame();
+
+stage.addEventListener('wheel', e => { e.preventDefault(); vel += e.deltaY * .0009; }, { passive: false });
+Lab.drag(stage,
+  (dx, dy) => { dragging = true; moved = Math.abs(dy) > 6; t = ds - dy * .012; },
+  (dx, dy, v) => { dragging = false; vel = -v * .12; setTimeout(() => moved = false, 60); },
+  () => ds = t);
+Lab.keys(() => vel -= .25, () => vel += .25);
+document.getElementById('hxUp').onclick = () => vel += .6;
+document.getElementById('hxDown').onclick = () => vel -= .6;
+const cb = document.querySelector('[data-climb]');
+cb.onclick = () => { climbing = !climbing; cb.classList.toggle('on', climbing);
+  cb.textContent = climbing ? '❚❚ Pause climb' : '▶ Resume climb'; };
+</script>
+</body>
+</html>

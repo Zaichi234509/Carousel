@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>13 · Book Flip — Hu Tao Carousel Lab</title>
+<meta name="description" content="A bound art book. Pages rotate on the spine in 3D with a shaded back face, a gradient gutter shadow and a soft curl highlight that sweeps as the sheet passes vertical. Drag a corner to turn it manually.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🏮</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/theme.css">
+<style>
+.bk-stage{height:min(80vh,760px);display:grid;place-items:center;perspective:2400px;overflow:hidden;padding:16px}
+.bk{position:relative;width:min(88vw,880px);aspect-ratio:16/10;transform-style:preserve-3d;
+  transform:rotateX(9deg);box-shadow:0 60px 120px rgba(0,0,0,.6)}
+.bk-side{position:absolute;top:0;width:50%;height:100%;overflow:hidden;background:#100a18}
+.bk-left{left:0;border-radius:10px 0 0 10px}
+.bk-right{right:0;border-radius:0 10px 10px 0}
+.bk-side img{width:100%;height:100%;object-fit:cover}
+.bk-side .side-cap{position:absolute;left:0;right:0;bottom:0;padding:36px 22px 18px;
+  background:linear-gradient(transparent,rgba(6,3,10,.92))}
+.bk-side .side-cap b{font-family:var(--display);font-size:23px}
+.bk-side .side-cap small{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--ember-2);margin-top:3px}
+.bk-page{position:absolute;top:0;right:0;width:50%;height:100%;transform-origin:left center;
+  transform-style:preserve-3d;transition:transform 1.05s var(--ease-io);z-index:20;cursor:grab}
+.bk-page.free{transition:none}
+.bk-face{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;background:#0d0714}
+.bk-face img{width:100%;height:100%;object-fit:cover}
+.bk-front{border-radius:0 10px 10px 0}
+.bk-back{transform:rotateY(180deg);border-radius:10px 0 0 10px}
+.bk-back img{transform:scaleX(-1);filter:brightness(.7) saturate(.85)}
+.bk-face::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(0,0,0,.55),transparent 18%,transparent 82%,rgba(255,255,255,.10))}
+.bk-face::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.16;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='p'><feTurbulence baseFrequency='.9' numOctaves='2'/></filter><rect width='120' height='120' filter='url(%23p)'/></svg>")}
+.bk-spine{position:absolute;left:50%;top:0;bottom:0;width:44px;transform:translateX(-50%);z-index:30;
+  background:linear-gradient(90deg,rgba(0,0,0,.72),rgba(0,0,0,.06) 40%,rgba(0,0,0,.06) 60%,rgba(0,0,0,.72));
+  pointer-events:none}
+.bk-curl{position:absolute;inset:0;pointer-events:none;z-index:25;opacity:0;
+  background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.28) 52%,transparent 62%)}
+.bk-folio{position:absolute;bottom:12px;font-family:var(--mono);font-size:10px;letter-spacing:.2em;
+  color:rgba(255,255,255,.4);z-index:31}
+.bk-folio.l{left:26px}.bk-folio.r{right:26px}
+</style>
+</head>
+<body>
+<header class="c-head">
+  <div class="c-eyebrow">Concept 13 — Turning Pages</div>
+  <h1 class="c-title">Book Flip</h1>
+  <p class="c-sub">A bound art book. Pages rotate on the spine in 3D with a shaded back face, a gradient gutter shadow and a soft curl highlight that sweeps as the sheet passes vertical. Drag a corner to turn it manually.</p>
+  <div class="tagrow"><span class="tag">3D page rotation</span><span class="tag">Backface shading</span><span class="tag">Gutter shadow</span><span class="tag">Paper grain</span><span class="tag">Drag-to-turn</span><span class="tag">Keyboard</span><span class="tag">Autoplay</span></div>
+</header>
+
+<main>
+<section class="bk-stage noselect" id="bkStage">
+  <div class="bk" id="bk">
+    <div class="bk-side bk-left" id="bkLeft"></div>
+    <div class="bk-side bk-right" id="bkRight"></div>
+    <div class="bk-page" id="bkPage">
+      <div class="bk-face bk-front" id="bkFront"></div>
+      <div class="bk-face bk-back" id="bkBack"></div>
+      <div class="bk-curl" id="bkCurl"></div>
+    </div>
+    <div class="bk-spine"></div>
+    <div class="bk-folio l" id="bkFl">—</div>
+    <div class="bk-folio r" id="bkFr">—</div>
+  </div>
+</section>
+<div class="ctl-row">
+  <button class="btn" id="bkPrev">‹ Turn back</button>
+  <div class="dots" id="bkDots"></div>
+  <button class="btn" id="bkNext">Turn page ›</button>
+  <button class="btn" data-autoplay>▶ Auto-play</button>
+</div>
+<p class="hint">Drag the right page leftwards to turn it · arrows or wheel also flip</p>
+</main>
+
+<script src="../assets/data.js"></script>
+<script src="../assets/lab.js"></script>
+<script>
+const D = Lab.data;
+const L = document.getElementById('bkLeft'), R = document.getElementById('bkRight');
+const page = document.getElementById('bkPage'), F = document.getElementById('bkFront'),
+      B = document.getElementById('bkBack'), curl = document.getElementById('bkCurl');
+let i = 0, busy = false;
+
+const side = d => `<img src="${d.src}" alt="${d.title}" loading="lazy">
+  <div class="side-cap"><b>${d.title}</b><small>${d.mood} · ${d.line}</small></div>`;
+const face = d => `<img src="${d.src}" alt="${d.title}" loading="lazy">`;
+
+function paint() {
+  L.innerHTML = side(D[Lab.mod(i - 1, D.length)]);
+  R.innerHTML = side(D[Lab.mod(i + 1, D.length)]);
+  F.innerHTML = face(D[i]);
+  B.innerHTML = face(D[Lab.mod(i + 1, D.length)]);
+  document.getElementById('bkFl').textContent = String(Lab.mod(i - 1, D.length) * 2 + 4).padStart(3, '0');
+  document.getElementById('bkFr').textContent = String(Lab.mod(i + 1, D.length) * 2 + 5).padStart(3, '0');
+  setDots(i);
+}
+function turn(dir) {
+  if (busy) return; busy = true;
+  page.classList.remove('free');
+  page.style.transform = `rotateY(${dir > 0 ? -180 : 0}deg)`;
+  curl.style.transition = 'opacity .5s'; curl.style.opacity = .9;
+  setTimeout(() => curl.style.opacity = 0, 520);
+  setTimeout(() => {
+    i = Lab.mod(i + dir, D.length);
+    page.style.transition = 'none';
+    page.style.transform = 'rotateY(0deg)';
+    paint();
+    requestAnimationFrame(() => { page.style.transition = ''; busy = false; });
+  }, 1060);
+}
+const setDots = Lab.dots(document.getElementById('bkDots'), D.length, k => { if (k !== i) { i = k; paint(); } });
+document.getElementById('bkNext').onclick = () => turn(1);
+document.getElementById('bkPrev').onclick = () => turn(-1);
+Lab.keys(() => turn(-1), () => turn(1));
+Lab.wheel(document.getElementById('bkStage'), () => turn(-1), () => turn(1));
+F.onclick = () => { if (!dragged) Lab.lightbox(i); };
+
+let dragged = false;
+Lab.drag(page,
+  dx => { if (busy) return; dragged = Math.abs(dx) > 8;
+    page.classList.add('free');
+    const a = Lab.clamp(dx / (page.offsetWidth || 400) * 180, -180, 0);
+    page.style.transform = `rotateY(${a}deg)`;
+    curl.style.transition = 'none'; curl.style.opacity = Math.min(Math.abs(a) / 90, 1) * .8; },
+  dx => { if (busy) return;
+    page.classList.remove('free');
+    setTimeout(() => dragged = false, 60);
+    if (dx < -90) turn(1); else { page.style.transform = 'rotateY(0deg)'; curl.style.opacity = 0; } });
+Lab.autoplay(4000, () => turn(1), document.getElementById('bkStage'));
+paint();
+</script>
+</body>
+</html>

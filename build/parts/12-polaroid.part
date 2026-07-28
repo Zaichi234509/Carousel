@@ -1,0 +1,121 @@
+---meta
+num=12
+name=Polaroid Wall
+kicker=Throwable Prints
+blurb=Instant prints scattered on a corkboard at random angles. Pick one up and its shadow lifts with it; throw it and inertia carries it into a soft, damped stop. Double-click to pin a print to the top of the pile.
+tags=Inertia physics, Drag & throw, Dynamic shadows, Random rotation, Tilt on lift, Double-click pin, Touch
+---css
+.pl-board{position:relative;height:min(84vh,820px);overflow:hidden;
+  background:
+    radial-gradient(1000px 600px at 30% 20%,rgba(255,140,80,.09),transparent 65%),
+    repeating-linear-gradient(45deg,rgba(255,255,255,.014) 0 12px,transparent 12px 24px);
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);touch-action:none}
+.pl{position:absolute;width:clamp(150px,17vw,220px);padding:11px 11px 46px;border-radius:4px;
+  background:linear-gradient(170deg,#fbf6ec,#e6dccc);cursor:grab;user-select:none;
+  box-shadow:0 14px 30px rgba(0,0,0,.55);will-change:transform;
+  transition:box-shadow .35s var(--ease-out),filter .35s}
+.pl img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#1a1220;
+  filter:saturate(1.05) contrast(1.03)}
+.pl .hand{font-family:var(--display);font-style:italic;color:#4a3b52;text-align:center;
+  font-size:16px;padding-top:11px;letter-spacing:.02em}
+.pl .date{position:absolute;right:12px;bottom:12px;font-family:var(--mono);font-size:8.5px;color:#9b8ba6;letter-spacing:.1em}
+.pl.lift{cursor:grabbing;box-shadow:0 44px 80px rgba(0,0,0,.66);filter:brightness(1.06)}
+.pl .tack{position:absolute;top:-9px;left:50%;transform:translateX(-50%);width:16px;height:16px;border-radius:50%;
+  background:radial-gradient(circle at 35% 32%,#ff9a6a,var(--crimson));box-shadow:0 3px 8px rgba(0,0,0,.6);
+  opacity:0;transition:.3s}
+.pl.pinned .tack{opacity:1}
+.pl-note{position:absolute;left:26px;top:22px;font-family:var(--mono);font-size:10.5px;letter-spacing:.24em;
+  text-transform:uppercase;color:rgba(255,255,255,.28);pointer-events:none}
+---html
+<section class="pl-board noselect" id="board">
+  <div class="pl-note">Corkboard — 15 prints · drag & throw</div>
+</section>
+<div class="ctl-row">
+  <button class="btn" id="plScatter">⁘ Re-scatter</button>
+  <button class="btn" id="plStack">▤ Neat stack</button>
+  <button class="btn" id="plGrid">▦ Align grid</button>
+</div>
+<p class="hint">Drag a print and let go to throw it · double-click to pin · prints bounce off the frame</p>
+---js
+const D = Lab.data, board = document.getElementById('board');
+const N = 15, prints = [];
+const rand = (a, b) => a + Math.random() * (b - a);
+
+for (let k = 0; k < N; k++) {
+  const d = D[k % D.length];
+  const el = document.createElement('figure');
+  el.className = 'pl';
+  el.innerHTML = `<span class="tack"></span><img src="${d.src}" alt="${d.title}" loading="lazy">
+    <div class="hand">${d.title}</div><div class="date">0${(k % 9) + 1}·77</div>`;
+  el.ondblclick = () => { el.classList.toggle('pinned'); el.style.zIndex = 500; };
+  board.appendChild(el);
+  prints.push({ el, x: 0, y: 0, vx: 0, vy: 0, rot: rand(-14, 14), vr: 0, held: false });
+}
+function size() { return { w: board.clientWidth, h: board.clientHeight, cw: prints[0].el.offsetWidth, ch: prints[0].el.offsetHeight }; }
+function scatter() {
+  const s = size();
+  prints.forEach(p => {
+    p.x = rand(10, Math.max(20, s.w - s.cw - 10));
+    p.y = rand(10, Math.max(20, s.h - s.ch - 10));
+    p.rot = rand(-16, 16); p.vx = p.vy = p.vr = 0;
+  });
+}
+function stack() {
+  const s = size();
+  prints.forEach((p, k) => {
+    p.x = (s.w - s.cw) / 2 + k * 7; p.y = (s.h - s.ch) / 2 + k * 5;
+    p.rot = (k % 2 ? 1 : -1) * (2 + k * .4); p.vx = p.vy = p.vr = 0;
+  });
+}
+function gridify() {
+  const s = size(), cols = Math.max(2, Math.floor(s.w / (s.cw + 22)));
+  prints.forEach((p, k) => {
+    p.x = 20 + (k % cols) * (s.cw + 18);
+    p.y = 20 + Math.floor(k / cols) * (s.ch * .62);
+    p.rot = 0; p.vx = p.vy = p.vr = 0;
+  });
+}
+function tick() {
+  const s = size();
+  prints.forEach(p => {
+    if (!p.held) {
+      p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      p.vx *= .93; p.vy *= .93; p.vr *= .92;
+      if (p.x < 0) { p.x = 0; p.vx *= -.5; p.vr += p.vy * .05; }
+      if (p.y < 0) { p.y = 0; p.vy *= -.5; }
+      if (p.x > s.w - s.cw) { p.x = s.w - s.cw; p.vx *= -.5; }
+      if (p.y > s.h - s.ch) { p.y = s.h - s.ch; p.vy *= -.5; }
+    }
+    const lift = p.held ? 1 : 0;
+    p.el.style.transform = `translate3d(${p.x}px,${p.y}px,0) rotate(${p.rot}deg) scale(${p.held ? 1.06 : 1})`;
+    p.el.style.boxShadow = p.held
+      ? '0 44px 80px rgba(0,0,0,.66)'
+      : `0 ${10 + Math.abs(p.vy) * 2}px ${24 + Math.abs(p.vx) * 3}px rgba(0,0,0,.5)`;
+  });
+  requestAnimationFrame(tick);
+}
+/* pointer physics */
+let z = 100;
+prints.forEach(p => {
+  let ox = 0, oy = 0, lx = 0, ly = 0, lt = 0;
+  p.el.addEventListener('pointerdown', e => {
+    p.held = true; p.el.classList.add('lift'); p.el.style.zIndex = ++z;
+    ox = e.clientX - p.x; oy = e.clientY - p.y; lx = e.clientX; ly = e.clientY; lt = performance.now();
+    p.el.setPointerCapture(e.pointerId);
+  });
+  p.el.addEventListener('pointermove', e => {
+    if (!p.held) return;
+    const now = performance.now(), dt = Math.max(now - lt, 8);
+    p.vx = (e.clientX - lx) / dt * 14; p.vy = (e.clientY - ly) / dt * 14;
+    p.vr = p.vx * .12;
+    lx = e.clientX; ly = e.clientY; lt = now;
+    p.x = e.clientX - ox; p.y = e.clientY - oy;
+  });
+  const up = () => { p.held = false; p.el.classList.remove('lift'); };
+  p.el.addEventListener('pointerup', up); p.el.addEventListener('pointercancel', up);
+});
+document.getElementById('plScatter').onclick = scatter;
+document.getElementById('plStack').onclick = stack;
+document.getElementById('plGrid').onclick = gridify;
+addEventListener('resize', () => prints.forEach(p => { p.x = Math.min(p.x, board.clientWidth - 60); }));
+setTimeout(() => { scatter(); tick(); }, 60);

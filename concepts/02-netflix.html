@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>02 · Netflix Rail — Hu Tao Carousel Lab</title>
+<meta name="description" content="Two snap-scrolling rails of artwork. Hovering lifts a tile into an expanded preview card with metadata and controls, neighbours politely slide aside, and the top rail drifts on its own until you touch it.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🏮</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/theme.css">
+<style>
+.nf-wrap{padding:8px 0 30px}
+.nf-row{margin:0 0 46px}
+.nf-label{display:flex;align-items:baseline;gap:14px;padding:0 clamp(18px,5vw,64px) 14px}
+.nf-label h3{font-size:18px;margin:0;font-weight:600;letter-spacing:.01em}
+.nf-label span{font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--txt-dim)}
+.nf-label .more{margin-left:auto;font-size:12px;color:var(--ember-2);opacity:0;transform:translateX(-8px);transition:.4s}
+.nf-row:hover .more{opacity:1;transform:none}
+.nf-rail{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;
+  padding:52px clamp(18px,5vw,64px);scrollbar-width:none}
+.nf-rail::-webkit-scrollbar{display:none}
+.nf-tile{position:relative;flex:0 0 auto;width:clamp(150px,17vw,232px);aspect-ratio:3/4;border-radius:10px;
+  overflow:hidden;scroll-snap-align:center;background:var(--ink-3);cursor:pointer;
+  transition:transform .45s var(--ease-out),box-shadow .45s var(--ease-out),z-index 0s;
+  border:1px solid rgba(255,255,255,.07)}
+.nf-tile img{width:100%;height:100%;object-fit:cover;transition:.6s var(--ease-out)}
+.nf-tile .meta{position:absolute;inset:auto 0 0 0;padding:34px 14px 14px;opacity:0;transform:translateY(14px);
+  transition:.45s var(--ease-out);
+  background:linear-gradient(transparent,rgba(8,4,12,.94))}
+.nf-tile .meta b{display:block;font-size:15px}
+.nf-tile .meta small{color:var(--txt-dim);font-size:11px;letter-spacing:.06em}
+.nf-tile .meta .acts{display:flex;gap:8px;margin-top:10px}
+.nf-tile .meta .acts i{width:28px;height:28px;border-radius:50%;border:1px solid var(--line-2);display:grid;
+  place-items:center;font-style:normal;font-size:12px;background:rgba(255,255,255,.08)}
+.nf-tile .meta .acts i:first-child{background:#fff;color:#111;border-color:transparent}
+.nf-rail:hover .nf-tile{opacity:.55;filter:saturate(.7)}
+.nf-tile:hover{transform:scale(1.42) translateY(-8px);z-index:20;opacity:1!important;filter:none!important;
+  box-shadow:0 30px 70px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.16)}
+.nf-tile:hover .meta{opacity:1;transform:none}
+.nf-tile:hover ~ .nf-tile{transform:translateX(42px)}
+.nf-tile:has(~ .nf-tile:hover){transform:translateX(-42px)}
+.nf-tile .rank{position:absolute;top:10px;left:10px;font-family:var(--display);font-size:34px;line-height:1;
+  color:rgba(255,255,255,.9);text-shadow:0 4px 18px rgba(0,0,0,.8)}
+.nf-bar{height:3px;border-radius:2px;background:rgba(255,255,255,.09);margin:0 clamp(18px,5vw,64px);overflow:hidden}
+.nf-bar i{display:block;height:100%;width:20%;background:linear-gradient(90deg,var(--ember-2),var(--crimson));
+  border-radius:2px;transition:.2s linear}
+.nf-hero{position:relative;height:min(52vh,430px);margin:0 clamp(18px,5vw,64px) 40px;border-radius:var(--radius-lg);
+  overflow:hidden;border:1px solid var(--line)}
+.nf-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 28%;
+  transform:scale(1.06);animation:nfKen 16s ease-in-out infinite alternate}
+@keyframes nfKen{to{transform:scale(1.16) translateX(-2%)}}
+.nf-hero .veil{position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,4,12,.94) 12%,rgba(8,4,12,.35) 55%,transparent)}
+.nf-hero .txt{position:absolute;left:clamp(20px,4vw,48px);bottom:36px;max-width:440px}
+.nf-hero h2{font-family:var(--display);font-size:clamp(28px,4.6vw,46px);margin:0 0 10px}
+.nf-hero p{color:var(--txt-dim);font-size:14px;line-height:1.6;margin:0 0 18px}
+</style>
+</head>
+<body>
+<header class="c-head">
+  <div class="c-eyebrow">Concept 02 — Hover Expansion</div>
+  <h1 class="c-title">Netflix Rail</h1>
+  <p class="c-sub">Two snap-scrolling rails of artwork. Hovering lifts a tile into an expanded preview card with metadata and controls, neighbours politely slide aside, and the top rail drifts on its own until you touch it.</p>
+  <div class="tagrow"><span class="tag">Snap scroll</span><span class="tag">Hover expand</span><span class="tag">Auto-drift</span><span class="tag">Neighbour push</span><span class="tag">Lazy loading</span><span class="tag">Wheel to pan</span><span class="tag">Progress rail</span></div>
+</header>
+
+<main>
+<div class="nf-wrap">
+  <div class="nf-hero" id="nfHero">
+    <img src="" alt="" id="nfHeroImg">
+    <div class="veil"></div>
+    <div class="txt">
+      <h2 id="nfHeroT">—</h2>
+      <p id="nfHeroP">—</p>
+      <div style="display:flex;gap:10px"><button class="btn" id="nfPlay" style="background:#fff;color:#111;border:0;font-weight:700">▶ View</button><button class="btn">＋ My list</button></div>
+    </div>
+  </div>
+
+  <div class="nf-row">
+    <div class="nf-label"><h3>Trending Now</h3><span>auto-drifting rail</span><span class="more">Explore all ›</span></div>
+    <div class="nf-rail" id="railA"></div>
+    <div class="nf-bar"><i id="barA"></i></div>
+  </div>
+
+  <div class="nf-row">
+    <div class="nf-label"><h3>Because you liked ghosts</h3><span>hover to expand</span><span class="more">Explore all ›</span></div>
+    <div class="nf-rail" id="railB"></div>
+    <div class="nf-bar"><i id="barB"></i></div>
+  </div>
+</div>
+<p class="hint">Hover a tile to expand · scroll or shift+wheel to pan · click to open fullscreen</p>
+</main>
+
+<script src="../assets/data.js"></script>
+<script src="../assets/lab.js"></script>
+<script>
+const D = Lab.data;
+function fill(rail, reps, ranked) {
+  for (let r = 0; r < reps; r++) D.forEach((d, k) => {
+    const t = document.createElement('div');
+    t.className = 'nf-tile';
+    t.innerHTML = `<img src="${d.src}" alt="${d.title}" loading="lazy">
+      ${ranked ? `<div class="rank">${k + 1}</div>` : ''}
+      <div class="meta"><b>${d.title}</b><small>${d.mood} · 4K HDR</small>
+      <div class="acts"><i>▶</i><i>＋</i><i>♡</i></div></div>`;
+    t.onclick = () => Lab.lightbox(k);
+    t.onmouseenter = () => setHero(k);
+    rail.appendChild(t);
+  });
+}
+const A = document.getElementById('railA'), B = document.getElementById('railB');
+fill(A, 4, true); fill(B, 4, false);
+
+function bar(rail, el) {
+  const f = () => { const m = rail.scrollWidth - rail.clientWidth;
+    el.style.width = Lab.clamp(rail.scrollLeft / (m || 1) * 100, 4, 100) + '%'; };
+  rail.addEventListener('scroll', f, { passive: true }); f();
+}
+bar(A, document.getElementById('barA')); bar(B, document.getElementById('barB'));
+
+/* wheel → horizontal pan */
+[A, B].forEach(r => r.addEventListener('wheel', e => {
+  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); r.scrollLeft += e.deltaY; }
+}, { passive: false }));
+
+/* auto-drift rail A, pauses on hover */
+let paused = false;
+A.addEventListener('pointerenter', () => paused = true);
+A.addEventListener('pointerleave', () => paused = false);
+(function drift() {
+  if (!paused) {
+    A.scrollLeft += .6;
+    if (A.scrollLeft >= A.scrollWidth - A.clientWidth - 2) A.scrollLeft = 0;
+  }
+  requestAnimationFrame(drift);
+})();
+
+/* hero */
+let h = 0;
+function setHero(k) {
+  h = k; const d = D[k];
+  const img = document.getElementById('nfHeroImg');
+  img.style.opacity = 0;
+  setTimeout(() => { img.src = d.src; img.alt = d.title; img.style.transition = 'opacity .6s'; img.style.opacity = 1; }, 120);
+  document.getElementById('nfHeroT').textContent = d.title;
+  document.getElementById('nfHeroP').textContent = d.line + ' ' + d.mood + '.';
+}
+document.getElementById('nfPlay').onclick = () => Lab.lightbox(h);
+setHero(0);
+setInterval(() => { if (!paused) setHero(Lab.mod(h + 1, D.length)); }, 5200);
+</script>
+</body>
+</html>
